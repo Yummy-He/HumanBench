@@ -1,5 +1,5 @@
 function start(){
-r={name:$('input').value.trim()||nickname(),answers:[],switches:0,charge:0,order:bank.map((_,i)=>i===6?[3,4,2,5]:i===25?[2,3,4,5]:shuffle([2,3,4,5]))}
+r={name:$('input').value.trim()||nickname(),answers:[],switches:0,hidden:0,tool:[null,0,0],charge:0,order:bank.map((_,i)=>i===6?[3,4,2,5]:i===25?[2,3,4,5]:shuffle([2,3,4,5]))}
 question()}
 const seconds=()=>Math.max(0,(Date.now()-r.since)/1000)
 const clock=t=>[Math.floor(t/60),Math.floor(t%60)].map(n=>String(n).padStart(2,'0')).join(':')
@@ -22,20 +22,21 @@ ${options}<div class="row" style="margin-top:24px"><button onclick="early()">提
 active=true
 timer=setInterval(()=>$('time').textContent=clock(seconds()),200)}
 function charge(){r.charge++;$('#power').textContent=r.charge+' 格';save()}
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&active){r.switches++;save()}})
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&active){r.switches++;if(r.hidden!=null)r.hidden++;save()}})
 function submitChoice(n){
 if(!active)return
 const i=r.answers.length,t=seconds()
-r.answers.push({n,t,ok:i===26?t>=5:n===2})
-r.since=null
+r.answers.push({n,t,hidden:r.hidden??null,ok:i===26?t>=5:n===2})
+r.since=null;r.hidden=0
 if(i===26)finish();else question()}
 function early(){pop('提前交卷？','<p>未完成的题目不计分，交卷后不能续答。</p>','<div class="row"><button onclick="modal.close()">继续答题</button><button class="primary" onclick="finish()">确认交卷</button></div>')}
 function finish(){modal.close();r.done=true;save();report()}
-function calculator(){r.usedCalc=true;save();
+function calculator(){if(r.tool)r.tool[0]??=seconds();r.usedCalc=true;save();
 pop('计算器','<h2 id="display" style="text-align:right;padding:18px">0</h2>',`<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px">${[...'789÷456×123−0C=+'].map(c=>`<button class="soft" onclick="calcKey('${c}')">${c}</button>`).join('')}</div>`)
 let a=0,op='',fresh=true
 const d=$('#display')
 window.calcKey=c=>{
+if(r.tool){r.tool[1]++;if(c==='=')r.tool[2]++;save()}
 if(c==='C'){a=0;op='';fresh=true;d.textContent='0';return}
 if(/\d/.test(c)){if(fresh||d.textContent==='0')d.textContent='';fresh=false;if(d.textContent.length<13)d.textContent+=c;return}
 const b=Number(d.textContent)
@@ -67,7 +68,7 @@ const perfect=values.filter(v=>v===100).length
 note='本轮 '+score+' 分，六维中有 '+perfect+' 项满分。世界常识答对 '+count(6)+' 道，数学答对 '+count(7)+' 道。'
 if(a[25]?.n)note+='你的估分是 '+bank[25][a[25].n]+'。'
 }
-if(r.reviewVersion===3&&r.aiNote)note=r.aiNote;return {score,values,total,stars,title,note,elapsed,completed,bonus,world:count(6),math:count(7),activated:(score*total/100).toFixed(1)}}
+if(r.reviewVersion===4&&r.aiNote)note=r.aiNote;return {score,values,total,stars,title,note,elapsed,completed,bonus,world:count(6),math:count(7),activated:(score*total/100).toFixed(1)}}
 
 
 

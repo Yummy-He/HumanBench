@@ -29,7 +29,7 @@ modal.innerHTML=`<div class="row"><h2>${title}</h2><button aria-label="关闭" o
 function help(){pop('评测说明',`<p>共 27 题，约 4 分钟。点选即提交，可以跳过或提前交卷。点击左上角标志回到首页，随时查看本轮报告或继续答题。新一轮会覆盖最近进度。</p>
 <p>六维各占 12.5 分。前五维按对应题目正确率计算，深度思考超过 20 秒逐渐减分，阅读速度按每秒 8 字满分。运行稳定性按完成度计算，每次切页扣 5 分，单题超过 45 秒扣 3 分。跳过不算完成。</p>
 <p>3 道常识与 2 道数学题每题 5 分，只看对错。总参数量从 11B 起，每答对一道难题增加 132B。激活量按总分比例计算，满 85 分点亮五星。</p><p>独立娱乐版，题目与算法自拟。仅全部作答后可选择加入公开的好友排行。联网失败时仍可查看本地报告。</p>`)}
-function home(){if(online)$("footer").textContent="交卷后上传答案编号与用时核分，DeepSeek 根据匿名任务表现和选项线索点评 · 自愿公开上榜";
+function home(){if(online)$("footer").textContent="交卷后上传答案编号与用时核分，DeepSeek 根据匿名逐题答案、用时、切屏与工具使用点评 · 自愿公开上榜";
 const ongoing=r&&!r.done
 screen(`<section class="hero"><div class="intro"><div><div class="tag">HUMANBENCH v1.0</div><h1>碳基大模型<br><em>能力评测</em></h1><div class="meta">${icon(8)}27 道题<span>·</span>${icon(9)}约 4 分钟<span>·</span>${icon(5)}六维报告</div></div><img src="bot.svg" alt="挥手的小机器人"></div>
 <form><label>${icon(10)}<input aria-label="昵称" maxlength="16" placeholder="输入昵称" value="${r?escapeHTML(r.name):nickname()}" ${ongoing?'readonly':''}>${ongoing?'':`<button type="button" title="随机昵称" onclick="$('input').value=nickname()">${icon(11)}</button>`}</label><button class="primary">${ongoing?'继续答题 · '+(r.answers.length+1)+'/27':'开始评测'}${icon(12)}</button></form>

@@ -57,14 +57,14 @@ screen(`<section class="result"><div class="tag">${r.done?'检测报告':'实时
 <small>世界常识 ${g.world}/3　数学 ${g.math}/2　实测得分 ${g.bonus}/25</small>
 <div><canvas role="img" aria-label="${g.values.map((v,i)=>dims[i]+v+'分').join('，')}"></canvas></div>
 <small>已答 ${g.completed}/27 · 用时 ${clock(g.elapsed)} · 切页 ${r.switches} 次 · 充电 ${r.charge} 格</small>
-<p style="background:#f3f7ff;border-radius:16px;padding:18px;text-align:left;max-width:600px;margin:18px auto"><b>主管点评</b><span id="note" style="display:block;white-space:pre-line;line-height:1.85;margin:8px 0">${escapeHTML(g.note)}</span><small id="reviewStatus">${r.reviewVersion===3?"DeepSeek · 已生成":online&&r.done&&g.completed?(pendingReview===r?"DeepSeek 正在生成点评…":"<button onclick=requestReview()>生成 AI 点评</button>"):"本地点评"}</small></p>
+<p style="background:#f3f7ff;border-radius:16px;padding:18px;text-align:left;max-width:600px;margin:18px auto"><b>主管点评</b><span id="note" style="display:block;white-space:pre-line;line-height:1.85;margin:8px 0">${escapeHTML(g.note)}</span><small id="reviewStatus">${r.reviewVersion===4?"DeepSeek · 已生成":online&&r.done&&g.completed?(pendingReview===r?"DeepSeek 正在生成点评…":"<button onclick=requestReview()>生成 AI 点评</button>"):"本地点评"}</small></p>
 ${verifyExample()}<p><small>${breakdown(g)}</small></p>
 <div class="row"><button class="primary" onclick="${r.done?'home()':'question()'}">${r.done?'返回首页':'继续答题'}</button><button class="soft" onclick="download()">保存长图</button>
 ${g.completed===27?`<button class="soft" onclick="join()">${r.published?'查看好友排行':'加入好友排行'}</button><button class="soft" onclick="localJoin()">${r.joined?'查看本机排行':'加入本机排行'}</button>`:''}</div>
 ${r.done?`<details><summary>逐题解析</summary>${r.answers.map((x,i)=>{
 const q=bank[i],status=!x.n?'跳过':dim(i)===5?'已记录':x.ok?'答对':'答错'
-return `<div class="line"><em>第 ${i+1} 题 · ${status} · ${x.t.toFixed(1)} 秒</em><br>${q[1]}<br><small>你的选择 · ${x.n?q[x.n]:'未答'}<br>${q[6]}</small></div>`}).join('')}</details>`:''}</section>`)
-paint(g);if(online&&r.done&&r.reviewVersion!==3&&g.completed)requestReview()}
+return `<div class="line"><em>第 ${i+1} 题 · ${status} · ${x.t.toFixed(1)} 秒${x.hidden==null?"":" · 切屏 "+x.hidden+" 次"}</em><br>${q[1]}<br><small>你的选择 · ${x.n?q[x.n]:'未答'}<br>${q[6]}</small></div>`}).join('')}</details>`:''}</section>`)
+paint(g);if(online&&r.done&&r.reviewVersion!==4&&g.completed)requestReview()}
 function localJoin(){
 if(!r.joined&&grade().completed===27){
 const {score,elapsed,title}=grade()
@@ -79,9 +79,10 @@ async function cloud(action){
  let body={action}
  if(action!=='rank'){
   r.uuid??=crypto.randomUUID()
-  if(action==='review')r.reviewIdV3??=crypto.randomUUID()
+  if(action==='review')r.reviewIdV4??=crypto.randomUUID()
   save()
-  body={action,id:action==='review'?r.reviewIdV3:r.uuid,a:r.answers.map(({n,t})=>[n,t]),switches:r.switches,charge:r.charge,calc:!!r.usedCalc}
+  body={action,id:action==='review'?r.reviewIdV4:r.uuid,a:r.answers.map(({n,t})=>[n,t]),switches:r.switches,charge:r.charge,calc:!!r.usedCalc}
+  if(action==='review'){body.hidden=r.answers.map(x=>x.hidden??null);body.tool=r.tool}
   if(action==='submit')body.name=r.name
  }
  const res=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(action==='review'?28000:11000)})
@@ -116,7 +117,7 @@ async function rank(){
 
 let pendingReview=null
 async function requestReview(){
-if(!online||!r.done||r.reviewVersion===3||pendingReview===r)return
+if(!online||!r.done||r.reviewVersion===4||pendingReview===r)return
 const round=r,g=grade()
 if(!g.completed)return
 pendingReview=round
@@ -131,7 +132,7 @@ if(cut<1)throw Error('incomplete review')
 note=note.slice(0,cut)+'。'
 }
 if(!note||r!==round)return
-r.aiNote=note;r.reviewVersion=3;save()
+r.aiNote=note;r.reviewVersion=4;save()
 if($('#note')){$('#note').textContent=note;$('#reviewStatus').textContent='DeepSeek · 已生成'}
 }catch{
 if(r===round&&$('#reviewStatus'))$('#reviewStatus').innerHTML='AI 点评暂不可用，已显示本地点评。 <button onclick="requestReview()">重试 AI 点评</button>'
