@@ -67,7 +67,7 @@ const perfect=values.filter(v=>v===100).length
 note='本轮 '+score+' 分，六维中有 '+perfect+' 项满分。世界常识答对 '+count(6)+' 道，数学答对 '+count(7)+' 道。'
 if(a[25]?.n)note+='你的估分是 '+bank[25][a[25].n]+'。'
 }
-if(r.reviewVersion===2&&r.aiNote)note=r.aiNote;return {score,values,total,stars,title,note,elapsed,completed,bonus,world:count(6),math:count(7),activated:(score*total/100).toFixed(1)}}
+if(r.reviewVersion===3&&r.aiNote)note=r.aiNote;return {score,values,total,stars,title,note,elapsed,completed,bonus,world:count(6),math:count(7),activated:(score*total/100).toFixed(1)}}
 
 
 

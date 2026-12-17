@@ -1,6 +1,7 @@
 function paint(g,full=false){
+const lines=g.note.split(/\n+/).flatMap(s=>s.trim().match(/.{1,24}/gu)||[])
 const c=full?document.createElement('canvas'):$('canvas')
-c.width=920;c.height=full?1500+42*Math.max(0,Math.ceil(g.note.length/24)-4):620
+c.width=920;c.height=full?1500+42*Math.max(0,lines.length-4):620
 const p=c.getContext('2d')
 p.scale(2,2);p.fillStyle='#fff';p.fillRect(0,0,460,750)
 function text(s,x,y,size=16,color='#142c52'){p.fillStyle=color;p.textAlign='center';p.font='bold '+size+'px Arial, Microsoft YaHei';p.fillText(s,x,y,410)}
@@ -24,11 +25,23 @@ p.beginPath();p.arc(...point(i,v*1.07),4,0,Math.PI*2);p.fillStyle='#235aff';p.fi
 let [x,y]=point(i,i%3?177:133)
 text(dims[i],x,y-4,15);text(v,x,y+16,16,'#235aff')})
 if(full){text('完成 '+g.completed+'/27   ·   用时 '+clock(g.elapsed)+'   ·   切页 '+r.switches+' 次',230,339,14)
-const lines=g.note.match(/.{1,24}/gu)||[]
+
 lines.forEach((s,i)=>text(s,230,373+i*21,14))
 text('仅供娱乐 · 本地版',230,c.height/2-286,12,'#6781a1')}
 return c}
 function download(){const a=document.createElement('a');a.href=paint(grade(),true).toDataURL();a.download='HumanBench.png';pop('报告长图','<p>长按或右键图片即可保存。</p><img alt=报告长图 style=width:100% src='+a.href+' >','<a class=primary style=display:flex;align-items:center;justify-content:center;border-radius:12px;text-decoration:none download=HumanBench.png href='+a.href+'>下载 PNG</a>')}
+function verifyExample(){
+const checks=[
+ [23,'车费分摊','先从 150 里拿出多付的 30，剩下 120 平分。陈默付 60，林鹿付 90。两人合计 150，相差 30。'],
+ [22,'酒店折扣','三晚原价 480 × 3 = 1440。整笔九折，省下 144，实付 1296。'],
+ [18,'袜子配对','拿到 6 只时，颜色可能分成 3、1、1、1，只能配出一双。再拿 1 只，四种颜色无论哪一种都能添一双。'],
+ [3,'果盘计数','红苹果 12 个，青苹果 5 个，合计 17 个。按红色筛选会漏掉青苹果，还会混入 3 个番茄。'],
+ [11,'键盘采购','把 73 拆成 70 和 3。246 × 70 = 17220，246 × 3 = 738，合计 17958。'],
+ [12,'工位排序','甲不能坐中间，还要留出一个更小的编号给乙，所以甲在右。丙不能在左，只能在中间。']
+]
+const item=checks.find(([i])=>r.answers[i]?.n&&!r.answers[i].ok)
+return item?'<div style="text-align:left;max-width:600px;margin:0 auto 20px"><b>验算 · '+item[1]+'</b><br><small>'+item[2]+'</small></div>':''
+}
 function breakdown(g){
 const rows=g.values.map((v,i)=>[dims[i],(100-v)/8])
 rows.push(['世界常识',(3-g.world)*5],['数学',(2-g.math)*5])
@@ -44,14 +57,14 @@ screen(`<section class="result"><div class="tag">${r.done?'检测报告':'实时
 <small>世界常识 ${g.world}/3　数学 ${g.math}/2　实测得分 ${g.bonus}/25</small>
 <div><canvas role="img" aria-label="${g.values.map((v,i)=>dims[i]+v+'分').join('，')}"></canvas></div>
 <small>已答 ${g.completed}/27 · 用时 ${clock(g.elapsed)} · 切页 ${r.switches} 次 · 充电 ${r.charge} 格</small>
-<p style="background:#f3f7ff;border-radius:16px;padding:18px;text-align:left;max-width:600px;margin:18px auto"><b>主管点评</b><br><span id="note">${escapeHTML(g.note)}</span><br><small id="reviewStatus">${r.reviewVersion===2?"DeepSeek · 已生成":online&&r.done&&g.completed?(pendingReview===r?"DeepSeek 正在生成点评…":"<button onclick=requestReview()>生成 AI 点评</button>"):"本地点评"}</small></p>
-<p><small>${breakdown(g)}</small></p>
+<p style="background:#f3f7ff;border-radius:16px;padding:18px;text-align:left;max-width:600px;margin:18px auto"><b>主管点评</b><span id="note" style="display:block;white-space:pre-line;line-height:1.85;margin:8px 0">${escapeHTML(g.note)}</span><small id="reviewStatus">${r.reviewVersion===3?"DeepSeek · 已生成":online&&r.done&&g.completed?(pendingReview===r?"DeepSeek 正在生成点评…":"<button onclick=requestReview()>生成 AI 点评</button>"):"本地点评"}</small></p>
+${verifyExample()}<p><small>${breakdown(g)}</small></p>
 <div class="row"><button class="primary" onclick="${r.done?'home()':'question()'}">${r.done?'返回首页':'继续答题'}</button><button class="soft" onclick="download()">保存长图</button>
 ${g.completed===27?`<button class="soft" onclick="join()">${r.published?'查看好友排行':'加入好友排行'}</button><button class="soft" onclick="localJoin()">${r.joined?'查看本机排行':'加入本机排行'}</button>`:''}</div>
 ${r.done?`<details><summary>逐题解析</summary>${r.answers.map((x,i)=>{
 const q=bank[i],status=!x.n?'跳过':dim(i)===5?'已记录':x.ok?'答对':'答错'
 return `<div class="line"><em>第 ${i+1} 题 · ${status} · ${x.t.toFixed(1)} 秒</em><br>${q[1]}<br><small>你的选择 · ${x.n?q[x.n]:'未答'}<br>${q[6]}</small></div>`}).join('')}</details>`:''}</section>`)
-paint(g);if(online&&r.done&&r.reviewVersion!==2&&g.completed)requestReview()}
+paint(g);if(online&&r.done&&r.reviewVersion!==3&&g.completed)requestReview()}
 function localJoin(){
 if(!r.joined&&grade().completed===27){
 const {score,elapsed,title}=grade()
@@ -66,8 +79,9 @@ async function cloud(action){
  let body={action}
  if(action!=='rank'){
   r.uuid??=crypto.randomUUID()
+  if(action==='review')r.reviewIdV3??=crypto.randomUUID()
   save()
-  body={action,id:r.uuid,a:r.answers.map(({n,t})=>[n,t]),switches:r.switches,charge:r.charge,calc:!!r.usedCalc}
+  body={action,id:action==='review'?r.reviewIdV3:r.uuid,a:r.answers.map(({n,t})=>[n,t]),switches:r.switches,charge:r.charge,calc:!!r.usedCalc}
   if(action==='submit')body.name=r.name
  }
  const res=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(action==='review'?28000:11000)})
@@ -102,7 +116,7 @@ async function rank(){
 
 let pendingReview=null
 async function requestReview(){
-if(!online||!r.done||r.reviewVersion===2||pendingReview===r)return
+if(!online||!r.done||r.reviewVersion===3||pendingReview===r)return
 const round=r,g=grade()
 if(!g.completed)return
 pendingReview=round
@@ -117,7 +131,7 @@ if(cut<1)throw Error('incomplete review')
 note=note.slice(0,cut)+'。'
 }
 if(!note||r!==round)return
-r.aiNote=note;r.reviewVersion=2;save()
+r.aiNote=note;r.reviewVersion=3;save()
 if($('#note')){$('#note').textContent=note;$('#reviewStatus').textContent='DeepSeek · 已生成'}
 }catch{
 if(r===round&&$('#reviewStatus'))$('#reviewStatus').innerHTML='AI 点评暂不可用，已显示本地点评。 <button onclick="requestReview()">重试 AI 点评</button>'
